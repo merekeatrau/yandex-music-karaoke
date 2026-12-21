@@ -1,0 +1,25 @@
+# окружения и пакеты — ставит setup.sh
+.venv/
+karaoke/node_modules/
+__pycache__/
+# генерируется setup.sh из intro_wide
+# рабочие файлы песен (треки, вокал, тайминги) — не храним в репозитории
+karaoke/work/
+karaoke/songs/
+karaoke/public/audio/
+karaoke/out/
+inbox/*
+!inbox/README.md
+.DS_Store
+# закрытый архив бренда (ставится scripts/install_brand.py) — НЕ коммитить
+karaoke/public/fonts/
+karaoke/public/intro*/
+karaoke/public/logo.svg
+examples/
+*.woff2
+*.otf
+*.ttf
+*.mp3
+*.wav
+*.m4a
+*.zip

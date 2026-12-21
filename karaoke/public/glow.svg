@@ -1,0 +1,17 @@
+<svg width="4000" height="2000" viewBox="0 0 4000 2000" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g clip-path="url(#clip0_156_34)">
+<g opacity="0.9" filter="url(#filter0_f_156_34)">
+<ellipse cx="1999.92" cy="999.945" rx="1304.92" ry="445.382" transform="rotate(-15 1999.92 999.945)" fill="#FF24AF" style="fill:#FF24AF;fill:color(display-p3 1.0000 0.1412 0.6863);fill-opacity:1;"/>
+</g>
+</g>
+<defs>
+<filter id="filter0_f_156_34" x="-65.8781" y="-347.02" width="4131.6" height="2693.93" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="400" result="effect1_foregroundBlur_156_34"/>
+</filter>
+<clipPath id="clip0_156_34">
+<rect width="4000" height="2000" fill="white" style="fill:white;fill-opacity:1;"/>
+</clipPath>
+</defs>
+</svg>
