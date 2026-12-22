@@ -481,7 +481,7 @@ def main():
                        "candidates": {"A": A[i] and round(A[i]["start"], 2), "B": B[i] and round(B[i]["start"], 2),
                                       "C": C[i] and round(C[i]["start"], 2), "D": D[i] and round(D[i]["start"], 2)}})
 
-    json.dump({"lines": result}, open(a.out, "w"), ensure_ascii=False, indent=1)
+    json.dump({"lines": result}, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     print(f"\n{'#':>2} {'start':>7} {'conf':>7}  A      C     text")
     for i, r in enumerate(result):

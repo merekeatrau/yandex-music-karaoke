@@ -6,18 +6,17 @@ Instrumentals from the label often start earlier/later than the song (seen: +1.0
 The offset is found by correlating spectral-flux envelopes (rhythm) of the instrumental with the
 Demucs music stem of the original at several points of the song; the median is used.
 """
-import os, pathlib, sys, subprocess
+import pathlib, subprocess, sys
 import numpy as np
 
-# ffmpeg/ffprobe проекта (.tools/bin, ставит setup.sh) — первыми, даже если скрипт запущен не из make_karaoke.sh
-os.environ["PATH"] = str(pathlib.Path(__file__).resolve().parents[2] / ".tools/bin") + os.pathsep + os.environ.get("PATH", "")
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2] / "scripts"))
+import common as c
 
 SR, HOP = 16000, 160  # 100 Hz envelope
 
 
 def load(path):
-    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
-                         capture_output=True, check=True).stdout
+    raw = c.run(["ffmpeg", "-v", "error", "-i", path, "-ac", "1", "-ar", SR, "-f", "f32le", "-"], stdout=subprocess.PIPE).stdout
     return np.frombuffer(raw, dtype=np.float32)
 
 
@@ -48,14 +47,17 @@ def offset(ref_path, inst_path, search=5.0):
     return lag
 
 
+def align_filter(lag):
+    if lag > 0:
+        return f"atrim=start={lag:.4f},asetpts=PTS-STARTPTS,apad"
+    return f"adelay={int(-lag * 1000)}|{int(-lag * 1000)},apad"
+
+
 def main():
     ref, inst, video, out = sys.argv[1:5]
     lag = offset(ref, inst)
-    af = f"atrim=start={lag:.4f},asetpts=PTS-STARTPTS,apad" if lag > 0 else f"adelay={int(-lag * 1000)}|{int(-lag * 1000)},apad"
-    dur = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video],
-                         capture_output=True, text=True, check=True).stdout.strip()
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", video, "-i", inst, "-map", "0:v", "-map", "1:a", "-af", af,
-                    "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-t", dur, out], check=True)
+    c.ffmpeg("-i", video, "-i", inst, "-map", "0:v", "-map", "1:a", "-af", align_filter(lag),
+             "-c:v", "copy", "-c:a", "aac", "-b:a", "320k", "-t", c.duration(video), out)
     print("written", out)
 
 

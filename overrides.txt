@@ -1,0 +1,2 @@
+# sphn (чтение аудио в demucs) не собирают под Mac на Intel; там звук читает ffmpeg — см. karaoke/tools/separate.py
+sphn>=0.1.12 ; sys_platform != "darwin" or platform_machine != "x86_64"

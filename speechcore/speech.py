@@ -4,7 +4,7 @@
 """
 import os, re
 
-os.environ.setdefault("HF_HUB_OFFLINE", "1")   # модели скачивает setup.sh; при работе сеть не нужна
+os.environ.setdefault("HF_HUB_OFFLINE", "1")   # модели скачивает установка; при работе сеть не нужна
 
 K5 = "alibiserikbay/k5-kazakh-russian-stt"      # казахский + русский (GigaAM CTC)
 

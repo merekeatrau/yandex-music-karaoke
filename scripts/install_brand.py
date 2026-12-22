@@ -1,67 +1,77 @@
 """Ставит закрытый архив бренда (шрифт YS Music Headline и интро с логотипом, латиница и кириллица) в проект.
 
-usage: python install_brand.py <архив.zip | ссылка на файл в Google Диске | ссылка на Яндекс Диск | прямая https-ссылка на zip>
+usage: python install_brand.py <архив.zip | папка | ссылка на Яндекс Диск (файл или папка) | ссылка на файл в Google Диске | https-ссылка на zip>
 
 Архив не лежит в открытом репозитории: шрифт YS Music Headline и логотип — корпоративные.
-Ссылку на архив выдаёт ответственный за проект.
+Ссылку на архив выдаёт ответственный за проект. Вложенность папок внутри архива не важна: корень ищется по шрифту.
 """
-import io, json, pathlib, re, sys, urllib.parse, urllib.request, zipfile
+import json, pathlib, re, shutil, sys, tempfile, urllib.parse, zipfile
+import common as c
 
-REPO = pathlib.Path(__file__).resolve().parents[1]
-NEED = ["karaoke/public/fonts/ys-music-headline-black.woff2",
-        "karaoke/public/intro/i_089.png", "karaoke/public/intro_wide/i_089.png",          # Yandex ✷ Music
-        "karaoke/public/intro_ru/i_089.png", "karaoke/public/intro_wide_ru/i_089.png"]    # Яндекс ✷ Музыка
+PUBLIC = c.K / "public"
+FONT = "fonts/ys-music-headline-black.woff2"
+INTROS = ["intro", "intro_wide",          # Yandex ✷ Music
+          "intro_ru", "intro_wide_ru"]    # Яндекс ✷ Музыка
 
 
-def fetch(src):
-    p = pathlib.Path(src).expanduser()
-    if p.exists():
-        return p.read_bytes()
-    url = src
-    if "disk.yandex" in src or "yadi.sk" in src:           # публичная ссылка Яндекс Диска -> прямая ссылка
-        api = "https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key=" + urllib.parse.quote(src, safe="")
-        url = json.load(urllib.request.urlopen(api))["href"]
-    elif "drive.google.com/drive/folders" in src:
+def direct_url(src, tmp):
+    if "disk.yandex" in src or "yadi.sk" in src:           # публичная ссылка Яндекс Диска -> прямая (папку Диск отдаёт как zip)
+        info = tmp / "link.json"
+        c.download("https://cloud-api.yandex.net/v1/disk/public/resources/download?public_key="
+                   + urllib.parse.quote(src, safe=""), info)
+        return json.loads(info.read_text(encoding="utf-8"))["href"]
+    if "drive.google.com/drive/folders" in src:
         sys.exit("Это ссылка на папку Google Диска. Откройте папку и дайте ссылку на сам файл .zip "
                  "(⋮ → Поделиться → Копировать ссылку) или скачайте его и дайте путь к файлу.")
-    elif "drive.google.com" in src or "drive.usercontent.google.com" in src:   # ссылка на файл Google Диска -> прямое скачивание
+    if "drive.google.com" in src or "drive.usercontent.google.com" in src:
         m = re.search(r"/d/([\w-]+)", src) or re.search(r"[?&]id=([\w-]+)", src)
         if not m:
             sys.exit("не понял ссылку Google Диска: " + src)
-        url = f"https://drive.usercontent.google.com/download?id={m.group(1)}&export=download&confirm=t"
-    print("скачиваю архив бренда…", flush=True)
-    data = urllib.request.urlopen(url).read()
-    if not data.startswith(b"PK"):                         # вместо архива пришла страница входа
+        return f"https://drive.usercontent.google.com/download?id={m.group(1)}&export=download&confirm=t"
+    return src
+
+
+def unpack(src, tmp):
+    p = pathlib.Path(src).expanduser()
+    if p.is_dir():
+        return p
+    if not p.exists():
+        if not src.startswith("http"):
+            sys.exit(f"нет такого файла или папки: {src}")
+        p = tmp / "brand.zip"
+        url = direct_url(src, tmp)
+        print("скачиваю архив бренда (~260 МБ)…")
+        c.download(url, p)
+    if not zipfile.is_zipfile(p):                          # вместо архива пришла страница входа
         sys.exit("По ссылке скачался не архив: похоже, доступ к файлу ограничен. "
                  "Скачайте архив в браузере (под своим аккаунтом) и дайте путь к файлу .zip.")
-    return data
+    out = tmp / "x"
+    zipfile.ZipFile(p).extractall(out)
+    return out
 
 
 def main():
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    data = fetch(sys.argv[1])
-    z = zipfile.ZipFile(io.BytesIO(data))
-    names = [n for n in z.namelist() if not n.startswith("__MACOSX") and not n.endswith(".DS_Store")]
-    prefix = ""                                            # архив мог быть упакован вместе с верхней папкой
-    if not any(n.startswith("karaoke/") for n in names):
-        top = {n.split("/")[0] for n in names}
-        if len(top) == 1:
-            prefix = top.pop() + "/"
-    for n in names:
-        if n.endswith("/") or not n.startswith(prefix):
-            continue
-        rel = n[len(prefix):]
-        if not rel.startswith("karaoke/public/") or ".." in rel:
-            continue                                       # ставим только ассеты, ничего лишнего
-        out = REPO / rel
-        out.parent.mkdir(parents=True, exist_ok=True)
-        out.write_bytes(z.read(n))
-    miss = [m for m in NEED if not (REPO / m).exists()]
-    if miss:
-        sys.exit("в архиве не хватает: " + ", ".join(miss))
+    with tempfile.TemporaryDirectory() as t:
+        root = unpack(sys.argv[1], pathlib.Path(t))
+        font = next((f for f in root.rglob(pathlib.Path(FONT).name) if "__MACOSX" not in f.parts), None)
+        if not font:
+            sys.exit("в архиве нет шрифта " + FONT)
+        base = font.parents[1]
+        miss = [i for i in INTROS if len(list((base / i).glob("i_*.png"))) < 90]
+        if miss:
+            sys.exit("в архиве не хватает кадров интро: " + ", ".join(miss))
+        (PUBLIC / "fonts").mkdir(parents=True, exist_ok=True)
+        shutil.copy2(font, PUBLIC / FONT)
+        for i in INTROS:                                   # берём только известные ассеты, ничего лишнего
+            (PUBLIC / i).mkdir(exist_ok=True)
+            for f in (base / i).glob("i_*.png"):
+                shutil.copy2(f, PUBLIC / i / f.name)
+        if (base / "logo.svg").exists():
+            shutil.copy2(base / "logo.svg", PUBLIC / "logo.svg")
     print("архив бренда установлен")
 
 
 if __name__ == "__main__":
-    main()
+    c.main(main)

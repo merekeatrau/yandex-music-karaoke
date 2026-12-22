@@ -1,6 +1,9 @@
-# Python 3.11 (ставит setup.sh через uv). Версии проверены вместе — не обновлять без прогона scripts/selftest.sh.
-torch==2.8.0
-torchaudio==2.8.0
+# Python 3.11 (ставит setup через uv). Версии проверены вместе — не обновлять без прогона scripts/selftest.py.
+# Для Mac на Intel новые PyTorch не выпускаются: 2.2.2 — последняя версия под него.
+torch==2.8.0 ; sys_platform != "darwin" or platform_machine != "x86_64"
+torchaudio==2.8.0 ; sys_platform != "darwin" or platform_machine != "x86_64"
+torch==2.2.2 ; sys_platform == "darwin" and platform_machine == "x86_64"
+torchaudio==2.2.2 ; sys_platform == "darwin" and platform_machine == "x86_64"
 numpy==1.26.4
 demucs==4.1.0
 transformers==4.57.6
@@ -12,7 +15,8 @@ soundfile==0.14.0
 hydra-core==1.3.8
 omegaconf==2.3.1
 antlr4-python3-runtime==4.9.3
-sentencepiece==0.2.3
+sentencepiece==0.2.3 ; sys_platform != "darwin" or platform_machine != "x86_64"
+sentencepiece==0.2.2 ; sys_platform == "darwin" and platform_machine == "x86_64"
 # переносы строк по метрикам шрифта
 uharfbuzz==0.57.0
 fonttools==4.68.0

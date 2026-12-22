@@ -1,0 +1,62 @@
+# Полная установка и сборка пробного ролика на чистых Windows, Linux и Mac с Intel. Запускается вручную или из ветки test/*.
+name: install-test
+on:
+  workflow_dispatch:
+  push:
+    branches: ["test/**"]
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проект в папке с кириллицей и пробелом, без git
+        run: |
+          $p = "$HOME\Проверка караоке"
+          robocopy . $p /E /XD .git /NFL /NDL /NJH; if ($LASTEXITCODE -ge 8) { exit 1 }
+          "P=$p" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          $env:PYTHONUTF8 = "1"; python scripts\ci_fixtures.py "$HOME\материалы"
+          exit $LASTEXITCODE
+      - name: Установка
+        run: |
+          cd "$HOME"; powershell -ExecutionPolicy Bypass -File "$env:P\setup.ps1" "$HOME\материалы\brand"
+          exit $LASTEXITCODE
+      - name: Самопроверка
+        run: cd $env:P; .venv\Scripts\python.exe scripts\selftest.py; exit $LASTEXITCODE
+      - name: Ролик
+        run: |
+          cd $env:P; $m = "$HOME\материалы"
+          .venv\Scripts\python.exe scripts\make_karaoke.py test_song "$m\трек.wav" "$m\текст.txt" --minus "$m\минус.wav" --logo ru --out "$HOME\Downloads\Артист & Песня: тест?"
+          exit $LASTEXITCODE
+      - name: DXV3
+        run: |
+          cd $env:P; $m = "$HOME\материалы"
+          .venv\Scripts\python.exe scripts\make_dxv3.py test_song "$m\трек.wav" --minus "$m\минус.wav" --out "$HOME\Downloads\Артист & Песня: тест?"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          $n = (Get-ChildItem "$HOME\Downloads\Артист*" -Recurse -File | Where-Object Length -gt 100000).Count
+          "файлов: $n"; if ($n -ne 6) { exit 1 }
+  unix:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Установка
+        run: |
+          rm -rf .git; python3 scripts/ci_fixtures.py ~/материалы
+          sh setup.sh ~/материалы/brand
+      - run: .venv/bin/python scripts/selftest.py
+      - name: Ролик и DXV3
+        run: |
+          O="$HOME/Downloads/Артист & Песня"
+          .venv/bin/python scripts/make_karaoke.py test_song ~/материалы/трек.wav ~/материалы/текст.txt --minus ~/материалы/минус.wav --logo ru --out "$O"
+          .venv/bin/python scripts/make_dxv3.py test_song ~/материалы/трек.wav --minus ~/материалы/минус.wav --out "$O"
+          ls -la "$O"; test "$(ls "$O" | wc -l)" -eq 6

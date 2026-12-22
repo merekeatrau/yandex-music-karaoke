@@ -5,10 +5,18 @@ Demucs по умолчанию сдвигает звук на случайную
 
 usage: python separate.py <track.wav> <out_dir>
 """
-import random, sys
+import random, sys, types
 import numpy as np, torch
 
 random.seed(0); np.random.seed(0); torch.manual_seed(0)
+try:
+    import sphn                                    # на Mac с Intel его нет (overrides.txt)
+except ImportError:
+    def _no_sphn(*_):
+        raise RuntimeError("sphn не установлен")   # demucs сам перейдёт на ffmpeg
+    sys.modules["sphn"] = types.SimpleNamespace(read=_no_sphn)
 from demucs.separate import main
 
-main(["--two-stems=vocals", "-n", "htdemucs", "-d", "mps", "-o", sys.argv[2], sys.argv[1]])
+# видеокарта Apple, NVIDIA или процессор — что есть
+device = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
+main(["--two-stems=vocals", "-n", "htdemucs", "-d", device, "-o", sys.argv[2], sys.argv[1]])
