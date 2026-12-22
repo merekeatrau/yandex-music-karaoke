@@ -55,7 +55,10 @@ jobs:
           cd $env:P; $m = "$HOME\материалы"
           .venv\Scripts\python.exe scripts\make_dxv3.py test_song "$m\трек.wav" --minus "$m\минус.wav" --out "$HOME\Downloads\Артист & Песня: тест?"
           if ($LASTEXITCODE -ne 0) { exit 1 }
-          $n = (Get-ChildItem "$HOME\Downloads\Артист*" -Recurse -File | Where-Object Length -gt 100000).Count
+          # маска в пути вместе с -Recurse ищет файлы с таким именем, а не папку, поэтому ищем по -Filter
+          $f = @(Get-ChildItem "$HOME\Downloads" -Recurse -File -Filter "karaoke_test_song*")
+          $f | ForEach-Object { "$($_.Name)  $([int]($_.Length / 1KB)) КБ" }
+          $n = @($f | Where-Object Length -gt 100000).Count
           "файлов: $n"; if ($n -ne 6) { exit 1 }
   unix:
     if: ${{ !inputs.windows_only }}
