@@ -1,9 +1,12 @@
-# Полная установка и сборка пробного ролика на чистых Windows, Linux и Mac с Intel. Запускается вручную или из ветки test/*.
+# Полная установка и сборка пробного ролика на чистых Windows, Linux и Mac с Intel. Запускается вручную.
 name: install-test
 on:
   workflow_dispatch:
-  push:
-    branches: ["test/**"]
+    inputs:
+      windows_only:
+        description: Только Windows
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -12,7 +15,7 @@ jobs:
     timeout-minutes: 90
     defaults:
       run:
-        shell: powershell
+        shell: pwsh          # Windows PowerShell 5.1 портит кириллицу в шагах без BOM; сама установка ниже идёт именно в нём
     steps:
       - uses: actions/checkout@v4
       - name: Проект в папке с кириллицей и пробелом, без git
@@ -22,10 +25,24 @@ jobs:
           "P=$p" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
           $env:PYTHONUTF8 = "1"; python scripts\ci_fixtures.py "$HOME\материалы"
           exit $LASTEXITCODE
+      - uses: actions/cache/restore@v4
+        id: models
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/torch
+          key: models-windows-1
       - name: Установка
         run: |
           cd "$HOME"; powershell -ExecutionPolicy Bypass -File "$env:P\setup.ps1" "$HOME\материалы\brand"
           exit $LASTEXITCODE
+      - uses: actions/cache/save@v4
+        if: steps.models.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cache/huggingface
+            ~/.cache/torch
+          key: models-windows-1
       - name: Самопроверка
         run: cd $env:P; .venv\Scripts\python.exe scripts\selftest.py; exit $LASTEXITCODE
       - name: Ролик
@@ -41,6 +58,7 @@ jobs:
           $n = (Get-ChildItem "$HOME\Downloads\Артист*" -Recurse -File | Where-Object Length -gt 100000).Count
           "файлов: $n"; if ($n -ne 6) { exit 1 }
   unix:
+    if: ${{ !inputs.windows_only }}
     strategy:
       fail-fast: false
       matrix:
