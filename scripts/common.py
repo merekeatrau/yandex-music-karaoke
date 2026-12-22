@@ -17,12 +17,17 @@ NODE_BIN = TOOLS / "node" if WIN else TOOLS / "node/bin"
 NPM_CLI = TOOLS / ("node/node_modules/npm/bin/npm-cli.js" if WIN else "node/lib/node_modules/npm/bin/npm-cli.js")
 REMOTION_CLI = K / "node_modules/@remotion/cli/remotion-cli.js"
 FONT = K / "public/fonts/ys-music-headline-black.woff2"
+COUNTRY_TXT = TOOLS / "country.txt"          # kz | uz | all — записывает установка
 BROWSER_TXT = TOOLS / "browser.txt"          # путь к headless Chrome; читает karaoke/remotion.config.ts
 
 # в консоли Windows по умолчанию не UTF-8 — кириллица и ✓ иначе роняют print
 for _s in (sys.stdout, sys.stderr):
     if hasattr(_s, "reconfigure"):
         _s.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
+
+
+def country():
+    return COUNTRY_TXT.read_text(encoding="utf-8").strip() if COUNTRY_TXT.exists() else "all"
 
 
 def compositor():

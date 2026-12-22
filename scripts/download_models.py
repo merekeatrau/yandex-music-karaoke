@@ -1,34 +1,65 @@
-"""Скачивает ВСЕ модели, нужные караоке, по точному списку (~7,5 ГБ). Повторный запуск докачивает недостающее.
+"""Скачивает модели. Общие нужны всегда, языковые — по стране или по языку песни. Повторный запуск докачивает недостающее.
 
-Куда: кэш Hugging Face (~/.cache/huggingface) и кэш torch (~/.cache/torch) — стандартные места,
-откуда их потом берут демукс, torchaudio и transformers. Whisper и прочие модели распознавания речи
-караоке НЕ нужны и сюда не входят.
+  download_models.py kz | uz | all        страна (kz — казахский, uz — узбекский и русский, all — всё)
+  download_models.py --lang uz|ru|kk      один язык: make_karaoke.py вызывает это сам, если модели языка ещё нет
+
+Куда: кэш Hugging Face (~/.cache/huggingface) и кэш torch (~/.cache/torch) — стандартные места.
+Whisper и прочие модели распознавания речи караоке НЕ нужны и сюда не входят.
 """
-import os
-os.environ["HF_HUB_OFFLINE"] = "0"
-from huggingface_hub import hf_hub_download, snapshot_download
+import os, pathlib, sys
 
-# 1) facebook/mms-1b-all — языковая модель для uz и ru (общая часть + два адаптера). ~3,6 ГБ.
-#    Весь репозиторий не качаем: в нём >1000 адаптеров других языков.
-MMS = "facebook/mms-1b-all"
-for f in ["config.json", "preprocessor_config.json", "tokenizer_config.json", "special_tokens_map.json",
-          "vocab.json", "model.safetensors", "adapter.uzb-script_latin.safetensors", "adapter.rus.safetensors"]:
-    print("mms-1b-all:", f, flush=True)
-    hf_hub_download(MMS, f)
+MMS, K5 = "facebook/mms-1b-all", "alibiserikbay/k5-kazakh-russian-stt"
+# mms-1b-all: общая часть 3,6 ГБ + маленький адаптер языка. Весь репозиторий не качаем: в нём >1000 адаптеров.
+MMS_BASE = ["config.json", "preprocessor_config.json", "tokenizer_config.json", "special_tokens_map.json", "vocab.json", "model.safetensors"]
+LANG_FILES = {
+    "uz": [(MMS, f) for f in MMS_BASE + ["adapter.uzb-script_latin.safetensors"]],
+    "ru": [(MMS, f) for f in MMS_BASE + ["adapter.rus.safetensors"]],
+    "kk": [(K5, f) for f in ("config.json", "model.safetensors", "modeling_gigaam.py")],     # ~2,3 ГБ
+}
+COUNTRY_LANGS = {"kz": ["kk"], "uz": ["uz", "ru"], "all": ["uz", "ru", "kk"]}
+LANG_NAME = {"uz": "узбекский", "ru": "русский", "kk": "казахский"}
 
-# 2) alibiserikbay/k5-kazakh-russian-stt — языковая модель для kk (+ свой код modeling_gigaam.py). ~2,3 ГБ.
-print("K5 (kk)…", flush=True)
-snapshot_download("alibiserikbay/k5-kazakh-russian-stt",
-                  allow_patterns=["config.json", "model.safetensors", "*.py", "*.md", "*.txt"])
 
-# 3) HTDemucs — отделение голоса от музыки. Качает сам demucs при первом запуске; скачиваем заранее.
-print("HTDemucs…", flush=True)
-from demucs.pretrained import get_model
-get_model("htdemucs")
+def missing(lang):
+    from huggingface_hub import try_to_load_from_cache as cached
+    return [f"{r}/{f}" for r, f in LANG_FILES[lang] if not isinstance(cached(r, f), str)]
 
-# 4) MMS_FA — многоязычный выравниватель torchaudio (~1,2 ГБ, в ~/.cache/torch/hub/checkpoints/model.pt).
-print("MMS_FA…", flush=True)
-from torchaudio.pipelines import MMS_FA
-MMS_FA.get_model(with_star=True)
 
-print("модели готовы")
+def aligner_file():
+    import torch
+    return pathlib.Path(torch.hub.get_dir()) / "checkpoints/model.pt"
+
+
+def download_lang(lang):
+    if not missing(lang):
+        print("✓", LANG_NAME[lang], "— уже есть")
+        return
+    from huggingface_hub import hf_hub_download, snapshot_download
+    print(LANG_NAME[lang] + "…")
+    if lang == "kk":
+        snapshot_download(K5, allow_patterns=["config.json", "model.safetensors", "*.py", "*.md", "*.txt"])
+    else:
+        for repo, f in LANG_FILES[lang]:
+            hf_hub_download(repo, f)
+
+
+def download_common():
+    print("отделение голоса HTDemucs (~0,3 ГБ)…")
+    from demucs.pretrained import get_model
+    get_model("htdemucs")
+    print("выравнивание MMS_FA (~1,2 ГБ)…")
+    if not aligner_file().exists():
+        from torchaudio.pipelines import MMS_FA
+        MMS_FA.get_model(with_star=True)
+
+
+if __name__ == "__main__":
+    os.environ["HF_HUB_OFFLINE"] = "0"
+    import common  # noqa: F401 — вывод в UTF-8
+    if sys.argv[1:2] == ["--lang"]:
+        download_lang(sys.argv[2])
+    else:
+        for l in COUNTRY_LANGS[sys.argv[1] if len(sys.argv) > 1 else "all"]:
+            download_lang(l)
+        download_common()
+    print("модели готовы")

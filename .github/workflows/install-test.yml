@@ -31,10 +31,10 @@ jobs:
           path: |
             ~/.cache/huggingface
             ~/.cache/torch
-          key: models-windows-1
+          key: models-windows-kz
       - name: Установка
         run: |
-          cd "$HOME"; powershell -ExecutionPolicy Bypass -File "$env:P\setup.ps1" "$HOME\материалы\brand"
+          cd "$HOME"; powershell -ExecutionPolicy Bypass -File "$env:P\setup.ps1" "$HOME\материалы\brand" -Country kz
           exit $LASTEXITCODE
       - uses: actions/cache/save@v4
         if: steps.models.outputs.cache-hit != 'true'
@@ -42,7 +42,7 @@ jobs:
           path: |
             ~/.cache/huggingface
             ~/.cache/torch
-          key: models-windows-1
+          key: models-windows-kz
       - name: Самопроверка
         run: cd $env:P; .venv\Scripts\python.exe scripts\selftest.py; exit $LASTEXITCODE
       - name: Ролик
@@ -70,7 +70,7 @@ jobs:
       - name: Установка
         run: |
           rm -rf .git; python3 scripts/ci_fixtures.py ~/материалы
-          sh setup.sh ~/материалы/brand
+          sh setup.sh ~/материалы/brand --country uz
       - run: .venv/bin/python scripts/selftest.py
       - name: Ролик и DXV3
         run: |

@@ -2,6 +2,7 @@
 Песня не нужна. Картинки — в папке karaoke/work/selftest."""
 import json, logging, sys, warnings
 import common as c
+import download_models as dm
 
 LINES = ["Первая строка песни", "Вторая строка, она немного длиннее первой", "Ikkinchi qator, oʻzbekcha", "Қазақша жол, көп-көп"]
 
@@ -11,10 +12,10 @@ def main():
     sys.path.insert(0, str(c.REPO))
     print("1/2 модели")
     from transformers.utils import logging as tl; tl.set_verbosity_error()
-    from speechcore.lyrics import k5_model, mms_fa_model, mms_lang_model, uzb_model
+    from speechcore.lyrics import LANG_MODEL, mms_fa_model
     from demucs.pretrained import get_model
-    for name, make in [("MMS_FA (все языки)", mms_fa_model), ("MMS uzb", uzb_model), ("MMS rus", lambda: mms_lang_model("rus", "'")),
-                       ("K5 (kk)", k5_model), ("HTDemucs", lambda: get_model("htdemucs"))]:
+    for name, make in [("отделение голоса", lambda: get_model("htdemucs")), ("выравнивание", mms_fa_model),
+                       *((dm.LANG_NAME[l], LANG_MODEL[l]) for l in ("uz", "ru", "kk") if not dm.missing(l))]:
         make(); print("   ✓", name)
     print("2/2 кадры: 3 формата × 2 логотипа")
     out = c.K / "work/selftest"

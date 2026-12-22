@@ -7,6 +7,7 @@ karaoke_<id>_instrumental.mp4 (если дан минус).
 """
 import argparse, json, pathlib, re, shutil, sys
 import common as c
+import download_models as dm
 
 
 def detect_lang(text):
@@ -26,7 +27,8 @@ def main():
     p.add_argument("--minus", help="инструментал; если есть — будет третья версия")
     p.add_argument("--lang", default="auto", choices=["auto", "uz", "ru", "kk"])
     p.add_argument("--layout", default="hd", choices=["hd", "wide", "classic"], help="16:9 1920×1080 | 2:1 3840×1920 | 4:3 1000×750")
-    p.add_argument("--logo", default="en", choices=["en", "ru"], help="en — Yandex ✷ Music (Узбекистан), ru — Яндекс ✷ Музыка (Казахстан)")
+    p.add_argument("--logo", default="ru" if c.country() == "kz" else "en", choices=["en", "ru"],
+                   help="en — Yandex ✷ Music (Узбекистан), ru — Яндекс ✷ Музыка (Казахстан); по умолчанию — по стране установки")
     p.add_argument("--out", help="куда положить видео")
     p.add_argument("--render-only", action="store_true", help="не пересчитывать тайминги (после ручной правки timing.json)")
     a = p.parse_args()
@@ -64,7 +66,8 @@ def main():
             sys.exit("не понял кодировку текста — сохраните его в UTF-8")
         txt.write_bytes(text.replace("\r\n", "\n").encode("utf-8"))
         lang = detect_lang(text) if a.lang == "auto" else a.lang
-        print("   язык:", lang)
+        print("   язык:", dm.LANG_NAME[lang], "| логотип:", a.logo)
+        c.python(c.REPO / "scripts/download_models.py", "--lang", lang)   # докачает, если этого языка ещё нет
 
         print("2/5 аудио")
         c.ffmpeg("-i", track, "-map", "0:a", "-c:a", "pcm_s16le", wav)

@@ -4,7 +4,7 @@
 Не нужны: git, Homebrew, Xcode, права администратора. Всё ставится в папку проекта (.tools/, .venv/, node_modules/)
 и в кэш моделей в домашней папке; версии зафиксированы и проверяются по контрольным суммам.
 """
-import os, pathlib, shutil, subprocess, sys, tarfile, tempfile, zipfile
+import argparse, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, zipfile
 import common as c
 
 NODE_VER = "v26.15.1"
@@ -100,7 +100,11 @@ def make_hd_intro():
 
 
 def main():
-    brand = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] else os.environ.get("BRAND_PACK", "")
+    p = argparse.ArgumentParser()
+    p.add_argument("brand", nargs="?", default=os.environ.get("BRAND_PACK", ""), help="архив бренда: ссылка, .zip или папка")
+    p.add_argument("--country", choices=["kz", "uz", "all"], help="какие языки ставить и какой логотип по умолчанию")
+    a = p.parse_args()
+    brand, country = a.brand, a.country or c.country()
     if not brand and not c.FONT.exists():
         print("Нужен архив бренда (шрифт и интро с логотипом): ссылка на Яндекс Диск / Google Диск или путь к .zip или папке.\n"
               "Передайте его установке первым параметром. Ссылку выдаёт ответственный за проект.")
@@ -114,6 +118,7 @@ def main():
 
     step(f"1. Node.js {NODE_VER} (.tools/node)")
     c.BIN.mkdir(parents=True, exist_ok=True)
+    c.COUNTRY_TXT.write_text(country, encoding="utf-8")
     install_node()
     print("node", c.output(["node", "-v"]))
 
@@ -138,8 +143,9 @@ def main():
     step("5. Интро для 16:9 (из 4K-интро)")
     make_hd_intro()
 
-    step("6. Модели (~7,5 ГБ, один раз; 10–30 минут в зависимости от интернета)")
-    c.run([c.VENV_PY, c.REPO / "scripts/download_models.py"])
+    size = {"kz": "~4", "uz": "~5", "all": "~7,5"}[country]
+    step(f"6. Модели ({size} ГБ, один раз; 10–30 минут в зависимости от интернета)")
+    c.run([c.VENV_PY, c.REPO / "scripts/download_models.py", country])
 
     step("7. Проверка")
     c.run([c.VENV_PY, c.REPO / "scripts/doctor.py"])

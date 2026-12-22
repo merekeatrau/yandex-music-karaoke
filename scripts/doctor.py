@@ -1,6 +1,7 @@
 """Проверка установки: что стоит и что нет. Ничего не меняет. Чинит всё повторный запуск установки (setup.sh / setup.ps1)."""
 import importlib, os, pathlib, subprocess, sys
 import common as c
+import download_models as dm
 
 os.environ["HF_HUB_OFFLINE"] = "1"
 
@@ -15,17 +16,15 @@ def ffmpeg():
     assert " dxv " in enc and "libx264" in enc and "libmp3lame" in enc
 
 
-def models():
-    import torch
-    from huggingface_hub import try_to_load_from_cache as cached
+def common_models():
     from demucs.pretrained import get_model
-    need = [("facebook/mms-1b-all", f) for f in ("config.json", "vocab.json", "model.safetensors", "adapter.uzb-script_latin.safetensors", "adapter.rus.safetensors")]
-    need += [("alibiserikbay/k5-kazakh-russian-stt", f) for f in ("config.json", "model.safetensors", "modeling_gigaam.py")]
-    miss = [f"{r}/{f}" for r, f in need if not isinstance(cached(r, f), str)]
-    if not (pathlib.Path(torch.hub.get_dir()) / "checkpoints/model.pt").exists():
-        miss.append("MMS_FA model.pt")
-    assert not miss, "нет " + ", ".join(miss)
+    assert dm.aligner_file().exists(), "нет MMS_FA model.pt"
     get_model("htdemucs")
+
+
+def language(lang):
+    miss = dm.missing(lang)
+    assert not miss, "нет " + ", ".join(miss)
 
 
 def exists(p):
@@ -43,7 +42,8 @@ CHECKS = [("Python 3.11 (.venv)", lambda: exists(c.VENV_PY)), ("Python-паке�
           ("браузер для рендера", lambda: exists(c.BROWSER_TXT.read_text(encoding="utf-8"))),
           ("шрифт YS Music Headline (архив бренда)", lambda: exists(c.FONT))]
 CHECKS += [(f"интро {d} (90 кадров)", lambda d=d: frames(d)) for d in ("intro", "intro_wide", "intro_hd", "intro_ru", "intro_wide_ru", "intro_hd_ru")]
-CHECKS += [("модели (MMS uz/ru, K5 kk, HTDemucs, MMS_FA)", models)]
+CHECKS += [("общие модели (HTDemucs, MMS_FA)", common_models)]
+CHECKS += [(f"язык песен: {dm.LANG_NAME[l]}", lambda l=l: language(l)) for l in dm.COUNTRY_LANGS[c.country()]]
 
 
 def main():

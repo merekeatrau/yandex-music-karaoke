@@ -1,7 +1,7 @@
 # Install on Windows 10/11 (no admin rights, no git needed):
-#   powershell -ExecutionPolicy Bypass -File setup.ps1 "<brand pack: Yandex Disk / Google Drive link, .zip or folder path>"
+#   powershell -ExecutionPolicy Bypass -File setup.ps1 "<brand pack: Yandex Disk / Google Drive link, .zip or folder path>" -Country kz|uz|all
 # Mac and Linux use setup.sh. This file only installs uv; everything else is done by scripts/setup.py.
-param([string]$Brand = $env:BRAND_PACK)
+param([string]$Brand = $env:BRAND_PACK, [string]$Country = "")
 $ErrorActionPreference = "Stop"
 Set-Location -LiteralPath $PSScriptRoot
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
@@ -25,6 +25,7 @@ if (-not "$have".StartsWith("uv $ver")) {
 }
 # x64 Python also on ARM laptops: PyTorch has no ARM build for Windows
 $pyArgs = @("run", "--no-project", "--python", "cpython-3.11-windows-x86_64-none", "scripts/setup.py")
+if ($Country) { $pyArgs += @("--country", $Country) }
 if ($Brand) { $pyArgs += $Brand }
 & $uv @pyArgs
 exit $LASTEXITCODE

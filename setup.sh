@@ -1,5 +1,5 @@
 #!/bin/sh
-# Установка на Mac и Linux:  sh setup.sh "<архив бренда: ссылка на Яндекс Диск / Google Диск, путь к .zip или папке>"
+# Установка на Mac и Linux:  sh setup.sh "<архив бренда: ссылка на Яндекс Диск / Google Диск, путь к .zip или папке>" --country kz|uz|all
 # (Windows — setup.ps1.) Архив бренда нужен один раз. Здесь ставится только uv, остальное делает scripts/setup.py.
 set -e
 cd "$(dirname "$0")"
