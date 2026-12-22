@@ -11,6 +11,7 @@ ID=$1; AUDIO=$2; INSTR=${3:-}
 [[ -z "$ID" || -z "$AUDIO" ]] && { echo "usage: $0 <id> <трек> [минус]"; exit 1; }
 AUDIO=${AUDIO:A}; [[ -n "$INSTR" ]] && INSTR=${INSTR:A}
 REPO=${0:A:h:h}; K="$REPO/karaoke"; PY="$REPO/.venv/bin/python"
+source "$REPO/scripts/env.sh"
 cd "$K"
 [[ -f "songs/$ID/props.json" ]] || { echo "сначала scripts/make_karaoke.sh для $ID"; exit 1; }
 DL=${OUT_DIR:-~/Downloads/$ID}; mkdir -p "$DL" work

@@ -3,6 +3,7 @@
 # Песня не нужна. Картинки — /tmp/karaoke_selftest_<формат>_<логотип>.png
 set -e
 REPO=${0:A:h:h}; K="$REPO/karaoke"; PY="$REPO/.venv/bin/python"; cd "$K"
+source "$REPO/scripts/env.sh"
 echo "1/2 модели"
 "$PY" - <<'PY'
 import sys, warnings, logging; warnings.filterwarnings("ignore"); logging.disable(logging.WARNING)

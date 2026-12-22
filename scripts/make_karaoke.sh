@@ -25,9 +25,10 @@ fi
 [[ "$LAYOUT" == (classic|wide|hd) ]] || { echo "формат: classic | wide | hd"; exit 1; }
 AUDIO=${AUDIO:A}; LYR=${LYR:A}; [[ -n "$INSTR" ]] && INSTR=${INSTR:A}
 REPO=${0:A:h:h}
+source "$REPO/scripts/env.sh"
 K="$REPO/karaoke"
 PY="$REPO/.venv/bin/python"
-[[ -x "$PY" ]] || { echo "Нет окружения .venv — сначала запустите ./setup.sh"; exit 1; }
+[[ -x "$PY" ]] || { echo "Нет окружения .venv — сначала запустите zsh setup.sh"; exit 1; }
 cd "$K"
 mkdir -p work "songs/$ID" public/audio
 

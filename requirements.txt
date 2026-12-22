@@ -17,3 +17,5 @@ sentencepiece==0.2.3
 uharfbuzz==0.57.0
 fonttools==4.68.0
 brotli==1.2.1
+# ffmpeg 9 (H.264, AAC, MP3, ProRes, DXV3) — бинарник внутри пакета, Homebrew не нужен
+imageio-ffmpeg==0.8.2

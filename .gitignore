@@ -1,5 +1,6 @@
 # окружения и пакеты — ставит setup.sh
 .venv/
+.tools/
 karaoke/node_modules/
 __pycache__/
 # генерируется setup.sh из intro_wide

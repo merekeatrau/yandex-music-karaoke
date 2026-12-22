@@ -6,8 +6,11 @@ Instrumentals from the label often start earlier/later than the song (seen: +1.0
 The offset is found by correlating spectral-flux envelopes (rhythm) of the instrumental with the
 Demucs music stem of the original at several points of the song; the median is used.
 """
-import sys, subprocess
+import os, pathlib, sys, subprocess
 import numpy as np
+
+# ffmpeg/ffprobe проекта (.tools/bin, ставит setup.sh) — первыми, даже если скрипт запущен не из make_karaoke.sh
+os.environ["PATH"] = str(pathlib.Path(__file__).resolve().parents[2] / ".tools/bin") + os.pathsep + os.environ.get("PATH", "")
 
 SR, HOP = 16000, 160  # 100 Hz envelope
 
