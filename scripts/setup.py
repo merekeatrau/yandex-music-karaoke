@@ -120,8 +120,8 @@ def main():
     step("2. Python-пакеты и ffmpeg (.venv, ~1 ГБ)")
     if not c.VENV_PY.exists():
         c.run(["uv", "venv", c.REPO / ".venv", "--python", sys.executable])
-    c.run(["uv", "pip", "install", "--python", c.VENV_PY, "-r", c.REPO / "requirements.txt",
-           "--overrides", c.REPO / "overrides.txt"])
+    c.run(["uv", "pip", "install", "--python", c.VENV_PY, "-r", "requirements.txt",
+           "--overrides", "overrides.txt"], cwd=c.REPO)       # без полного пути: uv делит --overrides по пробелам
     link_ffmpeg()
 
     step("3. Remotion и браузер для рендера (karaoke/node_modules, ~1 ГБ)")
